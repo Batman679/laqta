@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لقطة</title>
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/editor.css" />
+</head>
+<body>
+
+  <!-- ===== شاشة الموافقة (أول مرة) ===== -->
+  <div id="consent" class="overlay hidden">
+    <div class="dialog consent-box">
+      <div class="consent-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>
+      </div>
+      <h2>قبل ما نبدأ</h2>
+      <p>عشان «لقطة» يقدر يسجّل، يحتاج إذنك إنه:</p>
+      <ul>
+        <li>يصوّر الشاشة أو النافذة أو اللعبة اللي تختارها.</li>
+        <li>يشوف أسماء البرامج الشغالة عشان يعرف إذا فتحت لعبة (في الوضع التلقائي فقط).</li>
+        <li>يسجّل الصوت من الأجهزة اللي تختارها أنت.</li>
+      </ul>
+      <p class="muted">كل التسجيلات تنحفظ على جهازك فقط، وما ينرسل أي شي للإنترنت. التسجيل ما يبدأ إلا لما تضغط زر التسجيل أو تشغّل الوضع التلقائي.</p>
+      <div class="dialog-actions">
+        <button id="consent-yes" class="btn btn-primary">أوافق، يلا نبدأ</button>
+        <button id="consent-no" class="btn btn-ghost">لا</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== الشريط العلوي ===== -->
+  <header class="appbar">
+    <div class="brand">
+      <span class="brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="12" cy="12" r="3.2"/></svg></span>
+      <span>لقطة</span>
+    </div>
+    <nav class="tabs">
+      <button class="tab active" data-view="record">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        التسجيل
+      </button>
+      <button class="tab" data-view="clips">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        لقطاتي <span class="count" id="clips-count">0</span>
+      </button>
+    </nav>
+    <div class="appbar-end">
+      <span class="chip" id="enc-chip" title="طريقة الترميز">…</span>
+    </div>
+  </header>
+
+  <main class="views">
+
+    <!-- ===================== التسجيل ===================== -->
+    <section id="view-record" class="view active">
+
+      <!-- اليمين: مدة التسجيل -->
+      <aside class="panel durations">
+        <h3>مدة التسجيل</h3>
+        <p class="muted small">التسجيل يوقف لحاله بعد المدة اللي تختارها.</p>
+        <div id="duration-list" class="duration-list"></div>
+      </aside>
+
+      <!-- الوسط: الكاميرا -->
+      <div class="stage">
+        <div class="viewfinder" id="viewfinder">
+          <span class="corner tl"></span><span class="corner tr"></span>
+          <span class="corner bl"></span><span class="corner br"></span>
+
+          <div class="vf-top">
+            <span class="rec-badge" id="rec-badge"><span class="rec-dot"></span>REC</span>
+            <span class="vf-info" id="vf-info">جاهز</span>
+          </div>
+
+          <div class="vf-center">
+            <div class="timer" id="timer">00:00:00</div>
+            <button class="rec-button" id="rec-button" aria-label="تسجيل">
+              <span class="rec-inner"></span>
+            </button>
+            <div class="vf-hint" id="vf-hint">اضغط عشان تبدأ التسجيل · أو <kbd>Alt</kbd> + <kbd>F9</kbd></div>
+          </div>
+
+          <div class="vf-bottom">
+            <div class="limit-bar"><div class="limit-fill" id="limit-fill"></div></div>
+            <div class="vf-meta"><span id="vf-mode">تصوير الشاشة</span><span id="vf-limit">الحد: 5 دقائق</span></div>
+          </div>
+        </div>
+
+        <div class="modes" id="modes">
+          <button class="mode active" data-mode="screen">
+            <span class="mode-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
+            <strong>تصوير الشاشة</strong>
+            <small>كل اللي يطلع على الشاشة</small>
+          </button>
+          <button class="mode" data-mode="window" id="mode-window">
+            <span class="mode-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M8 6h.01M11 6h.01"/></svg></span>
+            <strong>تصوير لعبة / نافذة</strong>
+            <small>تختار اللعبة أو البرنامج</small>
+          </button>
+          <button class="mode" data-mode="game">
+            <span class="mode-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.3 5H6.7a4 4 0 0 0-4 3.6L2 15a3 3 0 0 0 5.3 2.1L9 15h6l1.7 2.1A3 3 0 0 0 22 15l-.7-6.4A4 4 0 0 0 17.3 5z"/></svg></span>
+            <strong>تسجيل الألعاب تلقائي</strong>
+            <small>أي لعبة تشغّلها تنسجل لحالها</small>
+          </button>
+        </div>
+      </div>
+
+      <!-- اليسار: الإعدادات -->
+      <aside class="panel settings">
+        <h3>الإعدادات</h3>
+
+        <div class="field" id="field-window">
+          <label>اختر اللعبة أو النافذة</label>
+          <div class="row">
+            <select id="window-select"><option value="">— اختر —</option></select>
+            <button class="icon-btn" id="refresh-windows" title="تحديث القائمة">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8M21 3v5h-5"/></svg>
+            </button>
+          </div>
+          <p class="muted small">للألعاب بملء الشاشة، «تصوير الشاشة» يعطي نتيجة أفضل.</p>
+        </div>
+
+        <div class="field" id="field-games">
+          <label>ألعاب إضافية (اختياري)</label>
+          <textarea id="games-input" rows="3" placeholder="مثال: mygame.exe&#10;كل لعبة في سطر"></textarea>
+          <p class="muted small">يعرف أشهر الألعاب لحاله، وأي برنامج تفتحه بملء الشاشة.</p>
+        </div>
+
+        <div class="field" id="field-monitor">
+          <label>الشاشة</label>
+          <select id="monitor-select"></select>
+        </div>
+
+        <div class="field">
+          <label>الفريمات (FPS)</label>
+          <div class="seg" id="fps-seg">
+            <button data-v="30">30</button><button data-v="60" class="on">60</button><button data-v="120">120</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>الجودة</label>
+          <div class="seg" id="quality-seg">
+            <button data-v="0">خفيفة</button><button data-v="1" class="on">متوسطة</button><button data-v="2">عالية</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>الدقة</label>
+          <div class="seg" id="res-seg">
+            <button data-v="0">الأصلية</button><button data-v="1080" class="on">1080p</button><button data-v="720">720p</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>الصوت</label>
+          <div id="audio-list" class="check-list"><p class="muted small">جاري التحميل…</p></div>
+          <p class="muted small" id="audio-hint"></p>
+        </div>
+
+        <label class="switch-row">
+          <input type="checkbox" id="cursor-toggle" checked />
+          <span class="switch"></span>
+          <span>إظهار الماوس</span>
+        </label>
+
+        <button class="btn btn-ghost full" id="open-folder">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          فتح مجلد اللقطات
+        </button>
+      </aside>
+    </section>
+
+    <!-- ===================== لقطاتي ===================== -->
+    <section id="view-clips" class="view">
+      <div class="clips-head">
+        <div>
+          <h2>لقطاتي</h2>
+          <p class="muted" id="clips-summary"></p>
+        </div>
+        <div class="row">
+          <input type="search" id="clips-search" placeholder="ابحث في اللقطات…" />
+          <button class="btn btn-ghost" id="clips-folder">فتح المجلد</button>
+        </div>
+      </div>
+      <div class="clips-grid" id="clips-grid"></div>
+      <div class="empty hidden" id="clips-empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        <h3>ما عندك لقطات للحين</h3>
+        <p class="muted">روح لـ «التسجيل» وسجّل أول لقطة لك.</p>
+      </div>
+    </section>
+
+    <!-- ===================== المحرر ===================== -->
+    <section id="view-editor" class="view">
+      <div class="editor-head">
+        <button class="btn btn-ghost" id="ed-back">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          رجوع للقطاتي
+        </button>
+        <input id="ed-name" class="name-input" spellcheck="false" />
+        <div class="row">
+          <button class="btn btn-ghost" id="ed-reveal">إظهار في المجلد</button>
+          <button class="btn btn-danger" id="ed-delete">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+            حذف اللقطة
+          </button>
+        </div>
+      </div>
+
+      <div class="editor-body">
+        <div class="player-col">
+          <div class="player">
+            <video id="ed-video" preload="metadata"></video>
+          </div>
+
+          <div class="transport">
+            <button class="icon-btn big" id="ed-play" title="تشغيل / إيقاف (مسافة)">
+              <svg class="ic-play" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>
+              <svg class="ic-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+            </button>
+            <span class="time" id="ed-time">00:00 / 00:00</span>
+            <div class="spacer"></div>
+            <button class="btn btn-ghost sm" id="ed-set-start">البداية من هنا</button>
+            <button class="btn btn-ghost sm" id="ed-set-end">النهاية هنا</button>
+            <button class="btn btn-ghost sm" id="ed-reset-trim">إلغاء القص</button>
+          </div>
+
+          <div class="timeline" id="timeline">
+            <div class="tl-track"></div>
+            <div class="tl-range" id="tl-range"></div>
+            <div class="tl-head" id="tl-head"></div>
+            <input type="range" id="tl-start" min="0" max="1000" value="0" step="1" />
+            <input type="range" id="tl-end" min="0" max="1000" value="1000" step="1" />
+          </div>
+          <div class="trim-info">
+            <span>من <b id="trim-from">00:00</b></span>
+            <span>إلى <b id="trim-to">00:00</b></span>
+            <span>المدة بعد القص: <b id="trim-len">00:00</b></span>
+          </div>
+        </div>
+
+        <aside class="tools">
+          <div class="tool">
+            <h4>الصوت الأصلي</h4>
+            <label class="switch-row">
+              <input type="checkbox" id="ed-mute" />
+              <span class="switch"></span>
+              <span>كتم الصوت الأصلي</span>
+            </label>
+            <div class="slider-row">
+              <span>مستوى الصوت</span>
+              <input type="range" id="ed-volume" min="0" max="200" value="100" />
+              <b id="ed-volume-v">100%</b>
+            </div>
+          </div>
+
+          <div class="tool">
+            <h4>إضافة صوت / موسيقى</h4>
+            <div class="row">
+              <button class="btn btn-ghost" id="ed-pick-music">اختر ملف صوت</button>
+              <button class="icon-btn hidden" id="ed-clear-music" title="إزالة">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            </div>
+            <p class="muted small ellipsis" id="ed-music-name">ما اخترت صوت</p>
+            <div id="music-opts" class="disabled-block">
+              <div class="slider-row">
+                <span>مستوى الموسيقى</span>
+                <input type="range" id="ed-music-volume" min="0" max="200" value="80" />
+                <b id="ed-music-volume-v">80%</b>
+              </div>
+              <div class="seg" id="music-mode">
+                <button data-v="mix" class="on">دمج مع الصوت الأصلي</button>
+                <button data-v="replace">بدل الصوت الأصلي</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="tool">
+            <h4>الصورة <button class="link" id="ed-reset-look">إعادة ضبط</button></h4>
+            <div class="slider-row">
+              <span>الإضاءة</span>
+              <input type="range" id="ed-brightness" min="50" max="150" value="100" />
+              <b id="ed-brightness-v">100%</b>
+            </div>
+            <div class="slider-row">
+              <span>التباين</span>
+              <input type="range" id="ed-contrast" min="50" max="150" value="100" />
+              <b id="ed-contrast-v">100%</b>
+            </div>
+            <div class="slider-row">
+              <span>الألوان</span>
+              <input type="range" id="ed-saturation" min="0" max="200" value="100" />
+              <b id="ed-saturation-v">100%</b>
+            </div>
+          </div>
+
+          <div class="tool">
+            <h4>السرعة</h4>
+            <div class="seg" id="speed-seg">
+              <button data-v="0.5">0.5×</button><button data-v="0.75">0.75×</button><button data-v="1" class="on">1×</button>
+              <button data-v="1.25">1.25×</button><button data-v="1.5">1.5×</button><button data-v="2">2×</button>
+            </div>
+          </div>
+
+          <div class="save-box">
+            <button class="btn btn-primary full" id="ed-save-new">حفظ كلقطة جديدة</button>
+            <button class="btn btn-ghost full" id="ed-save-replace">حفظ فوق الأصلية</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== نوافذ مساعدة ===== -->
+  <div id="modal" class="overlay hidden">
+    <div class="dialog">
+      <h3 id="modal-title"></h3>
+      <p id="modal-text" class="muted"></p>
+      <div class="dialog-actions">
+        <button id="modal-ok" class="btn btn-primary">تمام</button>
+        <button id="modal-cancel" class="btn btn-ghost">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="busy" class="overlay hidden">
+    <div class="dialog busy-box">
+      <h3 id="busy-title">جاري الحفظ…</h3>
+      <div class="progress"><div class="progress-fill" id="busy-fill"></div></div>
+      <p class="muted small" id="busy-pct">0%</p>
+    </div>
+  </div>
+
+  <div id="toasts" class="toasts"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
